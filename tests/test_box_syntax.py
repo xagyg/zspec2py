@@ -172,3 +172,38 @@ def test_text_after_closing_brace_is_an_error():
     from zspec2py.lexer import ZSyntaxError
     with pytest.raises(ZSyntaxError):
         load_spec("schema S { x : N } y")
+
+
+def test_bar_divider_in_brace_schemas():
+    spec = load_spec("""
+[NAME]
+schema Point { x : N; y : N | x <= y }
+schema Multi {
+  known : P NAME
+  f : NAME -+> N
+  |
+  forall n : known | n in dom f @ f(n) > 0
+  known = {n : NAME | n in dom f}
+}
+schema Q { s : P N | exists x : s | x > 1 @ x < 5 }
+""")
+    point = spec.schemas["Point"]
+    assert [n for n, _ in point.decls] == ["x", "y"]
+    assert point.pred == ("rel", "<=", ("name", "x"), ("name", "y"))
+    multi = spec.schemas["Multi"]
+    assert [n for n, _ in multi.decls] == ["known", "f"]
+    assert multi.pred[1][0] == "quant" and multi.pred[2][3][0] == "setcomp"
+    q = spec.schemas["Q"]
+    assert [n for n, _ in q.decls] == ["s"] and q.pred[0] == "quant"
+
+
+def test_bar_inside_declaration_brackets_is_not_a_divider():
+    spec = load_spec("schema S { x : {n : N | n < 5} | x > 1 }")
+    s = spec.schemas["S"]
+    assert [n for n, _ in s.decls] == ["x"] and s.pred[0] == "rel"
+
+
+def test_bar_divider_at_line_start():
+    spec = load_spec("schema S {\n  x : N\n  | x > 1\n}")
+    assert [n for n, _ in spec.schemas["S"].decls] == ["x"]
+    assert spec.schemas["S"].pred[0] == "rel"

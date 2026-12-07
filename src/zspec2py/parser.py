@@ -410,6 +410,28 @@ def extract_annotations(text: str):
     return "\n".join(out), {k: "\n".join(v).strip() for k, v in notes.items()}
 
 
+def _brace_divider(part: str, nest: int):
+    """Find the divider in one declaration line of a brace schema: ' --- ', ' where '
+    or the first '|' outside brackets (not part of |->, <|, (| ... |) and friends).
+    Returns ((start, end) or None, bracket depth at the end of the line)."""
+    m = _BRACE_SEP_INLINE.match(part)
+    sep = (len(m.group(1)), len(part) - len(m.group(2))) if m else None
+    bar = None
+    for j, ch in enumerate(part):
+        if ch in "({[":
+            nest += 1
+        elif ch in ")}]":
+            nest -= 1
+        elif ch == "|" and nest == 0 and bar is None:
+            before = part[j - 1] if j else ""
+            after = part[j + 1] if j + 1 < len(part) else ""
+            if before not in ("<", "-", "(") and after not in ("-", ">", ")"):
+                bar = (j, j + 1)
+    if bar and (sep is None or bar[0] < sep[0]):
+        return bar, nest
+    return sep, nest
+
+
 def split_document(text: str):
     """Split a spec into raw paragraphs: ('box', name|None, decl_lines, pred_lines, line)
     and ('text', text, line)."""
@@ -460,15 +482,16 @@ def split_document(text: str):
                     raise ZSyntaxError(f"line {start}: the '{{' of {what} is never closed")
                 rest = lines[i]
             decl, pred, in_pred = [], [], False
+            nest = 0  # bracket depth carried across declaration lines
             for part in body:
                 if in_pred:
                     pred.append(part)
                     continue
-                m2 = _BRACE_SEP_INLINE.match(part)
-                if m2:
+                cut, nest = _brace_divider(part, nest)
+                if cut is not None:
                     in_pred = True
-                    decl.append(m2.group(1))
-                    pred.append(m2.group(2))
+                    decl.append(part[:cut[0]])
+                    pred.append(part[cut[1]:])
                 else:
                     decl.append(part)
             raw.append(("box", name, decl, pred, start))
