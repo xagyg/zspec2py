@@ -198,11 +198,11 @@ two boxes are the same:
 
 ```
 +-- Game ---              +- Game --
-| secret : N              secret:N
-| guesses : N             guesses:N
-| won : BOOL              won:BOOL
+| secret : N              secret : N
+| guesses : N             guesses : N
+| won : BOOL              won : BOOL
 |---                      ---
-| 1 <= secret <= 100      1<=secret<=100
+| 1 <= secret <= 100      1 <= secret <= 100
 +---                      +-
 ```
 
