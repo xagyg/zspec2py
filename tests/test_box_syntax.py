@@ -91,3 +91,84 @@ x < y
 +-
 """)
     assert [n for n, _ in spec.schemas["S"].decls] == ["x", "y"]
+
+
+def test_brace_style_matches_box_style(tmp_path):
+    barred = load_spec((HERE.parent / "examples" / "guess.z").read_text())
+    braces = load_spec((HERE.parent / "examples" / "guess_braces.z").read_text())
+    assert summary(braces) == summary(barred)
+    assert check_file(HERE.parent / "examples" / "guess_braces.z",
+                      HERE / "impls" / "guess_good.py").ok
+
+
+def test_brace_style_with_set_braces_and_mixing():
+    spec = load_spec("""
+[NAME, DATE]
+axdef {
+  limit : N
+where
+  limit = 3
+}
+
++-- Book ---
+| known : P NAME
+| birthday : NAME -+> DATE
+|---
+| known = dom birthday
+| #known <= limit
++---
+
+schema Remind {
+  Xi Book
+  today? : DATE
+  cards! : P NAME
+  ---
+  cards! = {n : known | birthday(n) = today?}
+  cards! subseteq {m : NAME |
+                   m in known}
+}
+""")
+    r = spec.schemas["Remind"]
+    assert {"cards!", "today?", "known'"} <= set(r.var_names)
+    assert spec.constants[0][0] == "limit"
+    assert "setcomp" in repr(r.pred)
+
+
+def test_unclosed_brace_schema_is_an_error():
+    import pytest
+    from zspec2py.lexer import ZSyntaxError
+    with pytest.raises(ZSyntaxError):
+        load_spec("schema S {\n  x : N\n")
+
+
+def test_closing_brace_anywhere_and_one_line_schemas():
+    one_line = load_spec("""
+RESULT ::= tooLow | tooHigh | correct
+schema Game { secret : N; guesses : N; won : BOOL --- 1 <= secret <= 100 }
+schema InitGame { Game'; s? : N where 1 <= s? <= 100
+  secret' = s?; guesses' = 0; won' = FALSE }
+schema Guess { Delta Game; g? : N; r! : RESULT
+  ---
+  won = FALSE; 1 <= g? <= 100; secret' = secret; guesses' = guesses + 1
+  (g? < secret and r! = tooLow and won' = FALSE) or
+  (g? > secret and r! = tooHigh and won' = FALSE) or
+  (g? = secret and r! = correct and won' = TRUE) }
+""")
+    barred = load_spec((HERE.parent / "examples" / "guess.z").read_text())
+    assert summary(one_line) == summary(barred)
+
+
+def test_set_braces_before_closing_brace():
+    spec = load_spec("""
+[NAME]
+schema S { known : P NAME; seen : P NAME
+  --- seen = {n : known | n in known} }
+""")
+    assert "setcomp" in repr(spec.schemas["S"].pred)
+
+
+def test_text_after_closing_brace_is_an_error():
+    import pytest
+    from zspec2py.lexer import ZSyntaxError
+    with pytest.raises(ZSyntaxError):
+        load_spec("schema S { x : N } y")

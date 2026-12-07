@@ -215,7 +215,33 @@ A leading `|` is allowed on any line, and spaces around tokens don't matter. In
 `Guess`, the lines ending in `or` continue onto the next line, so the three cases
 form one predicate.
 
-An axiomatic definition is a box with no name (`+-` … `+-`). Other paragraphs:
+There is also a brace style, which you can mix with boxes in one file
+(`examples/guess_braces.z` is the whole game written this way):
+
+```
+schema Game {
+  secret : N
+  guesses : N
+  won : BOOL
+  ---
+  1 <= secret <= 100
+}
+```
+
+The divider is three or more hyphens or the word `where`. Layout is free: the body
+can start right after `{`, the closing `}` can end any line, and a short schema fits
+on one line (use `;` between declarations or predicates on the same line):
+
+```
+schema Point { x : N; y : N --- x <= y }
+```
+
+On a line with other text, the divider needs spaces around it (` --- `, ` where `).
+Set braces inside the schema, such as `{n : known | birthday(n) = today?}`, are
+matched up, so they don't close it. Nothing but a comment may follow the closing `}`.
+
+An axiomatic definition is a box with no name (`+-` … `+-`), or `axdef { … }` in
+brace style. Other paragraphs:
 
 ```
 [NAME, DATE]                                  -- given sets
@@ -269,7 +295,8 @@ src/zspec2py/checker.py    random-sequence conformance harness
 src/zspec2py/generator.py  prompts, Claude and Ollama backends, the generate/check/repair loop
 src/zspec2py/cli.py        the zspec2py command (parse, check, generate)
 examples/                  birthday_book.z (robust ops), bounded_queue.z (partial ops, constants, sequences),
-                           guess.z (BOOL, Init with an input), guess_game.z (with a driver)
+                           guess.z (BOOL, Init with an input), guess_game.z (with a driver),
+                           guess_braces.z (brace style)
 tests/                     parser/evaluator, checker (good and buggy implementations), generator loop
                            (both backends, with fake servers)
 out/                       your generated programs (ignored by .gitignore)

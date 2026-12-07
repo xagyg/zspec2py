@@ -378,6 +378,11 @@ class Paragraph:
 # A nameless open (outside a box) starts an axiomatic definition.
 _BOX_OPEN = re.compile(r"^\+\s*-+\s*([A-Za-z_][A-Za-z0-9_]*)?\s*-*\s*$")
 _BOX_SEP = re.compile(r"^\|?\s*-{3,}\s*$")
+# Brace style:  schema Name {  ...  ---  (or 'where')  ...  }      axdef {  ...  }
+# The text after '{' may start the body, the closing '}' may end any line, and a whole
+# schema may sit on one line: the divider is then ' --- ' or ' where ' between spaces.
+_BRACE_OPEN = re.compile(r"^(?:schema\s+([A-Za-z_][A-Za-z0-9_]*)|axdef)\s*\{(.*)$")
+_BRACE_SEP_INLINE = re.compile(r"^(.*?)(?:^|\s)(?:-{3,}|where)(?:\s+|$)(.*)$")
 
 
 def extract_annotations(text: str):
@@ -423,6 +428,52 @@ def split_document(text: str):
     while i < len(lines):
         line = lines[i]
         s = line.strip()
+        mb = _BRACE_OPEN.match(s)
+        if mb:
+            flush()
+            start = i + 1
+            name = mb.group(1)
+            what = f"schema {name}" if name else "axdef"
+            # Collect the text between the outer braces, counting set braces inside.
+            body: list[str] = []
+            rest = mb.group(2)
+            depth = 1
+            while True:
+                seg = []
+                text = strip_comment(rest)
+                for j, ch in enumerate(text):
+                    if ch == "{":
+                        depth += 1
+                    elif ch == "}":
+                        depth -= 1
+                        if depth == 0:
+                            if text[j + 1:].strip():
+                                raise ZSyntaxError(f"line {i + 1}: unexpected text after "
+                                                   f"the '}}' that closes {what}")
+                            break
+                    seg.append(ch)
+                body.append("".join(seg).strip())
+                if depth == 0:
+                    break
+                i += 1
+                if i >= len(lines):
+                    raise ZSyntaxError(f"line {start}: the '{{' of {what} is never closed")
+                rest = lines[i]
+            decl, pred, in_pred = [], [], False
+            for part in body:
+                if in_pred:
+                    pred.append(part)
+                    continue
+                m2 = _BRACE_SEP_INLINE.match(part)
+                if m2:
+                    in_pred = True
+                    decl.append(m2.group(1))
+                    pred.append(m2.group(2))
+                else:
+                    decl.append(part)
+            raw.append(("box", name, decl, pred, start))
+            i += 1
+            continue
         m = _BOX_OPEN.match(s)
         if m:
             flush()
