@@ -54,7 +54,8 @@ def test_multiline_and_undefined():
 
 
 def test_birthday_book_structure():
-    spec = load_spec(open("examples/birthday_book.z").read())
+    from pathlib import Path
+    spec = load_spec((Path(__file__).parent.parent / "examples" / "birthday_book.z").read_text())
     assert spec.state.name == "BirthdayBook"
     assert spec.init.name == "InitBirthdayBook"
     assert [o.name for o in spec.operations] == ["RAddBirthday", "RFindBirthday", "RRemind"]

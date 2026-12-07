@@ -26,32 +26,90 @@ spec.z  ──parse──▶  state / Init / operations  ───LLM───�
 
 The checker works on its own too, so you can check a hand-written implementation.
 
+## Example: a guessing game
+
+`examples/guess_game.z` is the running example in this README:
+
+```
+%% driver: GuessingGame. Pick s? at random in 1 .. 100 and start the game.
+%% Repeatedly read g? from standard input (re-prompt on anything that is not a
+%% number from 1 to 100) and apply Guess, printing r! as "too low", "too high"
+%% or "correct". Stop when r! = correct, then print
+%% "You got it in <guesses> guesses."
+
+RESULT ::= tooLow | tooHigh | correct
+
++-- Game ---
+| secret : N
+| guesses : N
+| won : BOOL
+|---
+| 1 <= secret <= 100
++---
+
++-- InitGame ---
+| Game'
+| s? : N
+|---
+| 1 <= s? <= 100
+| secret' = s?
+| guesses' = 0
+| won' = FALSE
++---
+
++-- Guess ---
+| Delta Game
+| g? : N
+| r! : RESULT
+|---
+| won = FALSE
+| 1 <= g? <= 100
+| secret' = secret
+| guesses' = guesses + 1
+| (g? < secret and r! = tooLow and won' = FALSE) or
+| (g? > secret and r! = tooHigh and won' = FALSE) or
+| (g? = secret and r! = correct and won' = TRUE)
++---
+```
+
+From this zspec2py works out that `Game` is the state, `InitGame` the initial state
+(with an input `s?`, the secret) and `Guess` the one operation. `Guess` is partial:
+its precondition is `won = FALSE and 1 <= g? <= 100`, so after a win, or for a guess
+out of range, the program must refuse. The `%% driver:` block asks for a playable
+`main()` as well.
+
+Other examples: `birthday_book.z` (Spivey's Birthday Book: given sets, schema
+calculus, error cases), `bounded_queue.z` (sequences, a constant, partial
+operations) and `guess.z` (the game without a driver).
+
 ## Install and run
 
 ```bash
 pip install -e .[test]          # needs Python 3.10+; no dependencies for Ollama
 pip install -e .[claude]        # only if you use the Claude backend
 
-zspec2py parse    examples/birthday_book.z            # show the implied interface
+zspec2py parse    examples/guess_game.z               # show the implied interface
 
 # local model through Ollama (ollama pull qwen3-coder first)
-zspec2py generate examples/birthday_book.z -o out/birthday_book.py --backend ollama
+zspec2py generate examples/guess_game.z -o out/guess_game.py --backend ollama
 
 # or Claude (ant auth login, or set ANTHROPIC_API_KEY)
-zspec2py generate examples/birthday_book.z -o out/birthday_book.py
-zspec2py check    examples/birthday_book.z out/birthday_book.py
+zspec2py generate examples/guess_game.z -o out/guess_game.py
+
+zspec2py check    examples/guess_game.z out/guess_game.py   # re-check any time
 pytest out/                                           # the generated conformance test
+python out/guess_game.py                              # play
 ```
 
 On Windows, or anywhere the `zspec2py` script isn't on your PATH, use
 `python -m zspec2py` instead, with backslash paths:
 
 ```powershell
-python -m zspec2py generate examples\birthday_book.z -o out\birthday_book.py --backend ollama
+python -m zspec2py generate examples\guess_game.z -o out\guess_game.py --backend ollama
 ```
 
-`generate` writes `out/birthday_book.py`, a copy of the spec, and
-`out/test_birthday_book.py`. Options: `--rounds` (default 4), `--runs`/`--steps`
+`generate` writes `out/guess_game.py`, a copy of the spec, and
+`out/test_guess_game.py`. Options: `--rounds` (default 4), `--runs`/`--steps`
 (harness size), `--seed`, `--model`.
 
 ### Backends
@@ -72,19 +130,17 @@ for both backends; a weaker model may simply need more `--rounds`.
 
 By default the output is a class you import. To get a runnable program as well,
 describe it in the spec with a `%% driver:` block: informal English, any number of
-`%%` lines. The generator then also writes a `main()`.
+`%%` lines, like the one at the top of the guessing game. The generator then also
+writes a `main()`, so `python out/guess_game.py` plays the game, something like:
 
 ```
-%% driver: GuessingGame. Pick s? at random in 1 .. 100 and start the game.
-%% Repeatedly read g? from standard input (re-prompt on anything that is not a
-%% number from 1 to 100) and apply Guess, printing r! as "too low", "too high"
-%% or "correct". Stop when r! = correct, then print
-%% "You got it in <guesses> guesses."
-```
-
-```bash
-zspec2py generate examples/guess_game.z -o out/guess_game.py --backend ollama
-python out/guess_game.py
+Your guess (1-100): 50
+too high
+Your guess (1-100): 25
+too low
+Your guess (1-100): 37
+correct
+You got it in 3 guesses.
 ```
 
 The driver is not formal Z, so the conformance harness still checks only the class
@@ -94,30 +150,34 @@ lines are ignored by the parser, so you can use `%% note:` for comments to reade
 
 ## The generated program's interface
 
-For a state schema `BirthdayBook` with operations `RAddBirthday`, … the module must have:
+For the guessing game the module must have:
 
 ```python
 class PreconditionError(Exception): ...
-CONSTANTS = {"capacity": 3}          # only if the spec has axiomatic definitions
 
-class BirthdayBook:
-    def __init__(self): ...           # establishes the Init schema
-    def abstract_state(self) -> dict: # {"known": set, "birthday": dict}: the Z state
-    def r_add_birthday(self, name, date) -> dict:   # inputs name?, date?; returns {"result": ...}
+class Game:                            # the state schema
+    def __init__(self, s): ...         # establishes InitGame; Init's input s? becomes s
+    def abstract_state(self) -> dict:  # {"secret": int, "guesses": int, "won": bool}
+    def guess(self, g) -> dict:        # Guess: input g?, returns {"r": "tooLow" | ...}
+
+def main(): ...                        # only when the spec has a %% driver: block
 ```
+
+A spec with axiomatic definitions also needs a module-level
+`CONSTANTS = {"capacity": 3, ...}` (see `bounded_queue.z`).
 
 * Method names are the operation names in snake_case; inputs drop the `?`; outputs
   are returned as a dict keyed by the name without the `!`.
 * An output that the case taken leaves unconstrained can be left out of the dict (or
-  set to `None`). Example: in `(FindBirthday and Success) or NotKnown`, the
+  set to `None`). Example (from `birthday_book.z`): in `(FindBirthday and Success) or NotKnown`, the
   `not_known` case says nothing about `date!`, so `{"result": "not_known"}` is right.
   The checker accepts an omission only if the schema holds for *every* value of that
   output, so leaving out a value the spec pins down still fails. Elements of a given
   set can't be invented: a program only has the ones it received or stored.
 * Partial operations raise `PreconditionError` when their precondition is false and
-  must leave the state unchanged.
-* If `Init` has inputs (`s? : N` in `examples/guess.z`), they become constructor
-  parameters: `Game(s)`.
+  must leave the state unchanged: `guess(50)` after a win must raise it.
+* `Init`'s inputs become constructor parameters (`s?` gives `Game(s)`); the checker
+  passes in values that satisfy Init's precondition.
 * `BOOL` is built in, with constants `TRUE` and `FALSE`, and maps to Python
   `True`/`False`. A free type you declare as `BOOL ::= TRUE | FALSE` (any name, any
   case of the constants) works the same way.
@@ -128,24 +188,14 @@ class BirthdayBook:
 **Which schemas become what.** The state is the schema that operations name with
 `Delta`/`Xi`. Init is the schema that includes `State'` (preferably named `Init…`).
 Operations are the schemas with `Delta`/`Xi` that are not parts of a larger
-operation, so `RAddBirthday == (AddBirthday and Success) or AlreadyKnown` gives the
+operation, so in `birthday_book.z`, `RAddBirthday == (AddBirthday and Success) or AlreadyKnown` gives the
 one method `r_add_birthday`, not three. Run `zspec2py parse` to see the result.
 
 ## Dialect
 
 Box schemas (lines starting with `|`, separator `|---`, closed by `+--`; any number
-of dashes works in all three):
-
-```
-+-- AddBirthday ---
-| Delta BirthdayBook
-| name? : NAME
-| date? : DATE
-|---
-| name? notin known
-| birthday' = birthday union {name? |-> date?}
-+--
-```
+of dashes works in all three), as in the guessing game above. In `Guess`, the
+lines ending in `or` continue onto the next line, so the three cases form one predicate.
 
 An axiomatic definition is a box with no name (`+--` … `+--`). Other paragraphs:
 
@@ -193,15 +243,16 @@ A quantifier's body stops at the end of its line; put it in parentheses to span 
 ## Layout
 
 ```
-zspec2py/lexer.py      tokens, newline handling
-zspec2py/parser.py     paragraphs, declarations, predicates, expressions
-zspec2py/spec.py       schema inclusion, Delta/Xi, decoration, schema calculus; finds state/Init/ops
-zspec2py/evaluator.py  finite evaluation of Z predicates over Python values
-zspec2py/checker.py    random-sequence conformance harness
-zspec2py/generator.py  prompts, Claude and Ollama backends, the generate/check/repair loop
-examples/              birthday_book.z (robust ops), bounded_queue.z (partial ops, constants, sequences),
-                       guess.z (BOOL, Init with an input), guess_game.z (with a driver)
-tests/                 parser/evaluator, checker (good and buggy implementations), generator loop
-                       (both backends, with fake servers)
-out/                   your generated programs (ignored by .gitignore)
+src/zspec2py/lexer.py      tokens, newline handling
+src/zspec2py/parser.py     paragraphs, declarations, predicates, expressions
+src/zspec2py/spec.py       schema inclusion, Delta/Xi, decoration, schema calculus; finds state/Init/ops
+src/zspec2py/evaluator.py  finite evaluation of Z predicates over Python values
+src/zspec2py/checker.py    random-sequence conformance harness
+src/zspec2py/generator.py  prompts, Claude and Ollama backends, the generate/check/repair loop
+src/zspec2py/cli.py        the zspec2py command (parse, check, generate)
+examples/                  birthday_book.z (robust ops), bounded_queue.z (partial ops, constants, sequences),
+                           guess.z (BOOL, Init with an input), guess_game.z (with a driver)
+tests/                     parser/evaluator, checker (good and buggy implementations), generator loop
+                           (both backends, with fake servers)
+out/                       your generated programs (ignored by .gitignore)
 ```

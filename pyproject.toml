@@ -16,5 +16,9 @@ test = ["pytest"]
 [project.scripts]
 zspec2py = "zspec2py.cli:main"
 
-[tool.setuptools]
-packages = ["zspec2py"]
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
