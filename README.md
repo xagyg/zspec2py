@@ -193,11 +193,29 @@ one method `r_add_birthday`, not three. Run `zspec2py parse` to see the result.
 
 ## Dialect
 
-Box schemas (lines starting with `|`, separator `|---`, closed by `+--`; any number
-of dashes works in all three), as in the guessing game above. In `Guess`, the
-lines ending in `or` continue onto the next line, so the three cases form one predicate.
+Box schemas, as in the guessing game above. The `|` sidebars are optional, so these
+two boxes are the same:
 
-An axiomatic definition is a box with no name (`+--` … `+--`). Other paragraphs:
+```
++-- Game ---              +- Game --
+| secret : N              secret:N
+| guesses : N             guesses:N
+| won : BOOL              won:BOOL
+|---                      ---
+| 1 <= secret <= 100      1<=secret<=100
++---                      +-
+```
+
+* **open:** `+`, one or more hyphens, the name, optional trailing hyphens
+* **divider** between declarations and predicates: three or more hyphens alone on a
+  line, optionally after `|` (a line of just `--` is an empty comment)
+* **close:** `+` and one or more hyphens alone on a line
+
+A leading `|` is allowed on any line, and spaces around tokens don't matter. In
+`Guess`, the lines ending in `or` continue onto the next line, so the three cases
+form one predicate.
+
+An axiomatic definition is a box with no name (`+-` … `+-`). Other paragraphs:
 
 ```
 [NAME, DATE]                                  -- given sets

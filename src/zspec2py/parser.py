@@ -370,8 +370,14 @@ class Paragraph:
     extra: object = None
 
 
-_BOX_OPEN = re.compile(r"^\+-{2,}\s*([A-Za-z_][A-Za-z0-9_]*)?\s*-*\s*$")
-_BOX_SEP = re.compile(r"^\|\s*-{2,}\s*$")
+# Box syntax; the '|' sidebars are optional.
+#   open:    '+' then 1+ hyphens, a name, optional trailing hyphens   (+- Game, +-- Game ---)
+#   divider: 3+ hyphens alone on a line, optionally after '|'        (---, |---)
+#            (a bare '--' line stays an empty comment)
+#   close:   '+' then 1+ hyphens alone on a line                     (+-, +---)
+# A nameless open (outside a box) starts an axiomatic definition.
+_BOX_OPEN = re.compile(r"^\+\s*-+\s*([A-Za-z_][A-Za-z0-9_]*)?\s*-*\s*$")
+_BOX_SEP = re.compile(r"^\|?\s*-{3,}\s*$")
 
 
 def extract_annotations(text: str):
