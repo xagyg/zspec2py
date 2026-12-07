@@ -106,7 +106,7 @@ def test_brace_style_with_set_braces_and_mixing():
 [NAME, DATE]
 axdef {
   limit : N
-where
+  |
   limit = 3
 }
 
@@ -145,7 +145,7 @@ def test_closing_brace_anywhere_and_one_line_schemas():
     one_line = load_spec("""
 RESULT ::= tooLow | tooHigh | correct
 schema Game { secret : N; guesses : N; won : BOOL --- 1 <= secret <= 100 }
-schema InitGame { Game'; s? : N where 1 <= s? <= 100
+schema InitGame { Game'; s? : N | 1 <= s? <= 100
   secret' = s?; guesses' = 0; won' = FALSE }
 schema Guess { Delta Game; g? : N; r! : RESULT
   ---
@@ -207,3 +207,10 @@ def test_bar_divider_at_line_start():
     spec = load_spec("schema S {\n  x : N\n  | x > 1\n}")
     assert [n for n, _ in spec.schemas["S"].decls] == ["x"]
     assert spec.schemas["S"].pred[0] == "rel"
+
+
+def test_where_is_not_a_divider():
+    import pytest
+    from zspec2py.lexer import ZSyntaxError
+    with pytest.raises(ZSyntaxError):
+        load_spec("schema S { x : N where x > 1 }")

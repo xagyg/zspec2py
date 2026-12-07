@@ -378,11 +378,11 @@ class Paragraph:
 # A nameless open (outside a box) starts an axiomatic definition.
 _BOX_OPEN = re.compile(r"^\+\s*-+\s*([A-Za-z_][A-Za-z0-9_]*)?\s*-*\s*$")
 _BOX_SEP = re.compile(r"^\|?\s*-{3,}\s*$")
-# Brace style:  schema Name {  ...  ---  (or 'where')  ...  }      axdef {  ...  }
+# Brace style:  schema Name {  ...  ---  (or '|')  ...  }      axdef {  ...  }
 # The text after '{' may start the body, the closing '}' may end any line, and a whole
-# schema may sit on one line: the divider is then ' --- ' or ' where ' between spaces.
+# schema may sit on one line: the divider is then ' --- ' between spaces, or '|'.
 _BRACE_OPEN = re.compile(r"^(?:schema\s+([A-Za-z_][A-Za-z0-9_]*)|axdef)\s*\{(.*)$")
-_BRACE_SEP_INLINE = re.compile(r"^(.*?)(?:^|\s)(?:-{3,}|where)(?:\s+|$)(.*)$")
+_BRACE_SEP_INLINE = re.compile(r"^(.*?)(?:^|\s)-{3,}(?:\s+|$)(.*)$")
 
 
 def extract_annotations(text: str):
@@ -411,7 +411,7 @@ def extract_annotations(text: str):
 
 
 def _brace_divider(part: str, nest: int):
-    """Find the divider in one declaration line of a brace schema: ' --- ', ' where '
+    """Find the divider in one declaration line of a brace schema: ' --- '
     or the first '|' outside brackets (not part of |->, <|, (| ... |) and friends).
     Returns ((start, end) or None, bracket depth at the end of the line)."""
     m = _BRACE_SEP_INLINE.match(part)

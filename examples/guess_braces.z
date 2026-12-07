@@ -1,5 +1,5 @@
 -- The guessing game (guess.z) in brace style. Box and brace schemas can be
--- mixed in one file; the divider is --- or the keyword where.
+-- mixed in one file; the divider is --- or |.
 
 RESULT ::= tooLow | tooHigh | correct
 
@@ -14,7 +14,7 @@ schema Game {
 schema InitGame {
   Game'
   s? : N
-where
+  ---
   1 <= s? <= 100
   secret' = s?
   guesses' = 0

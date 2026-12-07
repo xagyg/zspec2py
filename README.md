@@ -228,7 +228,7 @@ schema Game {
 }
 ```
 
-The divider is `|`, three or more hyphens, or the word `where`. Layout is free: the
+The divider is `|` or three or more hyphens. Layout is free: the
 body can start right after `{`, the closing `}` can end any line, and a short schema
 fits on one line (use `;` between declarations or predicates on the same line).
 `|` reads best in one-liners and `---` in multi-line schemas:
@@ -240,7 +240,7 @@ schema Point { x : N; y : N | x <= y }
 The first `|` outside brackets is the divider; later ones belong to the predicates
 (`forall x : S | P @ Q`, `{n : known | ...}`), and a `|` inside a declaration's
 brackets, as in `x : {n : N | n < 5}`, is not a divider. On a line with other text,
-`---` and `where` need spaces around them.
+`---` needs spaces around it.
 Set braces inside the schema, such as `{n : known | birthday(n) = today?}`, are
 matched up, so they don't close it. Nothing but a comment may follow the closing `}`.
 
