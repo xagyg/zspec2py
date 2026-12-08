@@ -1,5 +1,9 @@
 # zspec2py
 
+> **This project now lives in the [Universal Refinement Machine](https://github.com/xagyg/universal-refinement-machine)
+> repo**, in its [`python/`](https://github.com/xagyg/universal-refinement-machine/tree/main/python) folder, alongside the
+> C# version and the shared examples and language reference. This repo is kept for reference.
+
 Give it a Z specification written in plain ASCII; it writes a Python program that
 implements it, and proves the program against the spec by testing every step.
 
