@@ -61,3 +61,15 @@ def test_birthday_book_structure():
     assert [o.name for o in spec.operations] == ["RAddBirthday", "RFindBirthday", "RRemind"]
     add = spec.schemas["RAddBirthday"]
     assert set(add.var_names) >= {"known", "birthday'", "name?", "date?", "result!"}
+
+
+def test_bang_equals_is_not_not_equals():
+    import pytest
+    from zspec2py.lexer import ZSyntaxError
+    with pytest.raises(ZSyntaxError, match="/="):
+        load_spec("schema S { x : N; y : N | x != y }")
+    with pytest.raises(ZSyntaxError, match="/="):
+        load_spec("schema S { x : N; y : N | x!=y }")
+    spec = load_spec("schema S { r! : N | r!=1 }")
+    assert spec.schemas["S"].pred == ("rel", "=", ("name", "r!"), ("num", 1))
+    assert pred("x /= 2", x=1)

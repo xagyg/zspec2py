@@ -264,7 +264,7 @@ and `%% note:` for remarks to readers.
 |---|---|
 | logic | `and` `or` `not` `=>` `<=>` `true` `false` |
 | quantifiers | `forall x : S \| P @ Q`, `exists`, `exists1` |
-| relations | `=` `/=` (or `!=`) `<` `<=` `>` `>=` `in` `notin` `subseteq` `subset` |
+| relations | `=` `/=` `<` `<=` `>` `>=` `in` `notin` `subseteq` `subset` |
 | sets | `{}` `{a, b}` `{x : S \| P @ e}` `union` (`\/`) `inter` (`/\`) `\` `#` `P` `P1` `F` `F1` `a .. b` `cross` |
 | numbers | `N` `N1` `Z` `+` `-` `*` `div` `mod` `max` `min` |
 | functions & relations | `<->` `-->` `-+>` `>->` `>+>` `-->>` `>->>` `\|->` `dom` `ran` `f(x)` `R~` `R(\| S \|)` `++` (override) `<\|` `<-\|` `\|>` `\|>>` |
@@ -272,6 +272,10 @@ and `%% note:` for remarks to readers.
 | other | `(a, b)` `first` `second` `if P then e1 else e2` |
 | booleans | `BOOL` with `TRUE` `FALSE` (built in; maps to Python `True`/`False`) |
 | decorations | `x'` after, `x?` input, `x!` output |
+
+Not-equals is only `/=`. `!=` is rejected, because `!` belongs to the name before it:
+`r!=true` reads as the output `r!` equals `true`, and a `!` name the schema doesn't
+declare is reported as an error that suggests `/=`.
 
 A quantifier's body stops at the end of its line; put it in parentheses to span lines.
 

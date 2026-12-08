@@ -151,6 +151,14 @@ def _add_paragraph(spec: Spec, p: Paragraph):
         s = _resolve_decls(spec, p.decls, p.line)
         s.name = p.name
         s.pred = conj([s.pred, p.pred]) if p.pred != ("bool", True) else s.pred
+        undeclared = sorted(n for n in free_names(p.pred)
+                            if n.endswith("!") and n not in s.var_names)
+        if undeclared:
+            n = undeclared[0]
+            raise ZSyntaxError(
+                f"line {p.line}: schema {p.name} uses output {n} but does not declare it. "
+                f"If you meant not-equals, write '{n[:-1]} /= ...': '{n[:-1]}!=' reads as "
+                f"the output {n} followed by '='")
         spec.schemas[p.name] = s
     elif p.kind == "schemaexpr":
         s = _schema_from_expr(spec, p.extra)

@@ -30,12 +30,12 @@ KEYWORDS = {
 # Longest first.
 OPERATORS = sorted([
     "::=", "==", "<=>", "=>", "-->>", ">->>", ">+>", "-+>", "-->", ">->", "<->",
-    "|->", "<-|", "|>>", "<|", "|>", "++", "..", "<=", ">=", "/=", "!=", "(|", "|)",
+    "|->", "<-|", "|>>", "<|", "|>", "++", "..", "<=", ">=", "/=", "(|", "|)",
     "\\/", "/\\", "<>", "{", "}", "(", ")", "[", "]", ",", ":", ";", "@", "|",
     "=", "<", ">", "+", "-", "*", "#", "\\", "^", "~",
 ], key=len, reverse=True)
 
-ALIASES = {"\\/": "union", "/\\": "inter", "!=": "/="}
+ALIASES = {"\\/": "union", "/\\": "inter"}
 
 _ident = re.compile(r"[A-Za-z_][A-Za-z0-9_]*['?!]?")
 _num = re.compile(r"\d+")
@@ -87,6 +87,9 @@ def tokenize(text: str, first_line: int = 1) -> list[Tok]:
                     i += len(op)
                     break
             else:
+                if line.startswith("!=", i):
+                    raise ZSyntaxError(f"line {ln}: '!=' is not Z; write '/=' for not-equals "
+                                       f"('!' only marks outputs, as in r!)")
                 raise ZSyntaxError(f"line {ln}: unexpected character {c!r}")
         toks.append(Tok("NL", "\n", ln))
     return _clean_newlines(toks)
