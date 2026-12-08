@@ -88,7 +88,7 @@ operations) and `guess.z` (the game without a driver).
 pip install -e .[test]          # needs Python 3.10+; no dependencies for Ollama
 pip install -e .[claude]        # only if you use the Claude backend
 
-zspec2py parse    examples/guess_game.z               # show the implied interface
+zspec2py parse examples/guess_game.z               # show the implied interface
 
 # local model through Ollama (ollama pull qwen3-coder first)
 zspec2py generate examples/guess_game.z -o out/guess_game.py --backend ollama
@@ -96,7 +96,7 @@ zspec2py generate examples/guess_game.z -o out/guess_game.py --backend ollama
 # or Claude (ant auth login, or set ANTHROPIC_API_KEY)
 zspec2py generate examples/guess_game.z -o out/guess_game.py
 
-zspec2py check    examples/guess_game.z out/guess_game.py   # re-check any time
+zspec2py check examples/guess_game.z out/guess_game.py   # re-check any time
 pytest out/                                           # the generated conformance test
 python out/guess_game.py                              # play
 ```
